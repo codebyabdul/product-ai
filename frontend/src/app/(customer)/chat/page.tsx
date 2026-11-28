@@ -238,7 +238,7 @@ function ChatContent() {
   };
 
   return (
-    <div className="flex flex-1 h-full max-h-full w-full overflow-hidden">
+    <div className="flex flex-1 h-[calc(100dvh-3.5rem)] max-h-[calc(100dvh-3.5rem)] w-full overflow-hidden">
       {/* History Sidebar */}
       <ConversationSidebar
         conversations={conversations}

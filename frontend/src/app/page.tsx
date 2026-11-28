@@ -37,9 +37,9 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-muted/20 to-background py-16 sm:py-24">
+      <section className="relative border-b bg-gradient-to-b from-background via-muted/20 to-background py-16 sm:py-24">
         <div className="container max-w-6xl px-4 sm:px-8 mx-auto text-center">
           <div className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3.5 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur mb-6">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -47,7 +47,7 @@ export default function LandingPage() {
             <ChevronRight className="h-3 w-3 text-muted-foreground" />
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-foreground max-w-4xl mx-auto leading-[1.15]">
+          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-foreground max-w-4xl mx-auto leading-tight sm:leading-[1.18] pb-1">
             Discover products with <span className="text-primary">natural language</span> & interactive AI.
           </h1>
 

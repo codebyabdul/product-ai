@@ -17,10 +17,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
-      <body className="h-full flex flex-col bg-background font-sans antialiased overflow-hidden" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-background font-sans antialiased selection:bg-primary/20 selection:text-primary" suppressHydrationWarning>
         <QueryProvider>
           <Navbar />
-          <main className="flex-1 flex flex-col min-h-0 overflow-y-auto">{children}</main>
+          <main className="flex-1 flex flex-col">{children}</main>
           <Toaster position="top-right" richColors closeButton />
         </QueryProvider>
       </body>
