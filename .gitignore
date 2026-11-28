@@ -21,6 +21,15 @@ coverage/
 .env*.local
 !.env.example
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
 # OS files
 .DS_Store
 Thumbs.db
