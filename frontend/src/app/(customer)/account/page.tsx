@@ -2,15 +2,30 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { User, Shield, Bot, LogOut, CheckCircle2 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { authService } from "@/features/auth/services/auth.service";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function AccountPage() {
+  const router = useRouter();
   const { user, switchRole, logout } = useAuthStore();
+
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // ignore
+    }
+    logout();
+    toast.success("Logged out successfully");
+    router.push("/login");
+  };
 
   if (!user) {
     return (
@@ -93,7 +108,7 @@ export default function AccountPage() {
                 <p className="text-xs font-medium text-destructive">Sign Out</p>
                 <p className="text-[11px] text-muted-foreground">Clear local auth session and tokens</p>
               </div>
-              <Button variant="destructive" size="sm" onClick={logout} className="gap-2">
+              <Button variant="destructive" size="sm" onClick={handleLogout} className="gap-2">
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Log out</span>
               </Button>

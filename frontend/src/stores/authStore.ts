@@ -54,15 +54,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (e) {
       console.warn("Failed to parse stored auth session", e);
     }
-    // Default to customer demo session for immediate exploration
-    const defaultUser = DEFAULT_CUSTOMER;
-    const defaultToken = "mock-jwt-customer-token";
-    localStorage.setItem("productai_user", JSON.stringify(defaultUser));
-    localStorage.setItem("productai_token", defaultToken);
+
+    // Unauthenticated state
     set({
-      user: defaultUser,
-      token: defaultToken,
-      isAuthenticated: true,
+      user: null,
+      token: null,
+      isAuthenticated: false,
       isLoading: false,
     });
   },

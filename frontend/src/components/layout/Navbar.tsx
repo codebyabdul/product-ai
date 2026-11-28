@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Sparkles, Bot, Shield, User, LogOut, ChevronDown, Check } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { authService } from "@/features/auth/services/auth.service";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -19,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, isAuthenticated, initialize, switchRole, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
 
@@ -26,6 +29,17 @@ export function Navbar() {
     setMounted(true);
     initialize();
   }, [initialize]);
+
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // ignore
+    }
+    logout();
+    toast.success("Logged out successfully");
+    router.push("/login");
+  };
 
   const isCustomerPage = !pathname.startsWith("/admin");
 
@@ -138,7 +152,7 @@ export function Navbar() {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive flex items-center gap-2">
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive flex items-center gap-2 cursor-pointer">
                   <LogOut className="h-4 w-4" />
                   <span>Log out</span>
                 </DropdownMenuItem>
