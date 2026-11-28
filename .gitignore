@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build and export outputs
+.next/
+out/
+build/
+dist/
+
+# TypeScript cache
+*.tsbuildinfo
+next-env.d.ts
+
+# Testing and coverage
+coverage/
+
+# Environment files
+.env
+.env*.local
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
