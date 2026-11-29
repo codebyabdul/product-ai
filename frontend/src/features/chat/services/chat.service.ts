@@ -151,9 +151,9 @@ async function simulateMockStream(
     // 2. Determine relevant products
     let matched = MOCK_PRODUCTS;
     if (query.includes("headphone") || query.includes("audio") || query.includes("sony") || query.includes("bose")) {
-      matched = MOCK_PRODUCTS.filter((p) => p.category.slug === "audio-headphones");
+      matched = MOCK_PRODUCTS.filter((p) => p.category?.slug === "audio-headphones");
     } else if (query.includes("monitor") || query.includes("display") || query.includes("4k")) {
-      matched = MOCK_PRODUCTS.filter((p) => p.category.slug === "monitors-displays");
+      matched = MOCK_PRODUCTS.filter((p) => p.category?.slug === "monitors-displays");
     } else if (query.includes("1000") || query.includes("under 1000") || query.includes("cheap")) {
       matched = [MOCK_PRODUCTS[2], MOCK_PRODUCTS[1]];
     } else {
@@ -178,7 +178,7 @@ async function simulateMockStream(
     } else if (query.includes("monitor") || query.includes("display")) {
       responseText = `For software development and home office setups, the **Dell UltraSharp 32" 4K (U3223QE)** is an exceptional choice, featuring an IPS Black 2000:1 contrast ratio, 90W USB-C charging, and integrated KVM hub for multiple workstations.`;
     } else {
-      responseText = `Based on your request, I identified ${matched.length} top candidates in our catalogue. The **${matched[0].name}** offers an ideal balance of performance, thermal efficiency, and hardware reliability for professional workloads.`;
+      responseText = `Based on your request, I identified ${matched.length} top candidates in our catalogue. The **${matched[0].title}** offers an ideal balance of performance, thermal efficiency, and hardware reliability for professional workloads.`;
     }
 
     // Stream tokens word-by-word
@@ -219,8 +219,8 @@ async function simulateMockStream(
         data: {
           title: "Price Comparison ($ USD)",
           data: matched.map((p) => ({
-            name: p.brand.name + " " + p.name.split(" ")[0],
-            price: p.price.amount,
+            name: p.brand + " " + p.title.split(" ")[0],
+            price: p.price,
           })),
         },
       });

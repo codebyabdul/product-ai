@@ -17,7 +17,7 @@ export function ProductSpecsGenUI({ data, products }: ProductSpecsGenUIProps) {
   return (
     <div className="my-3 rounded-xl border bg-card p-4 shadow-xs">
       <h5 className="font-semibold text-xs text-foreground uppercase tracking-wider mb-2">
-        {product ? product.name : "Product Specifications"}
+        {product ? product.title : "Product Specifications"}
       </h5>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         {Object.entries(data.specs).map(([k, v]) => (

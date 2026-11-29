@@ -1,0 +1,5 @@
+id,name,slug,description,parent_id,created_at,updated_at
+cat_audio,Audio & Sound,audio-sound,Headphones speakers and premium audio gear,,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+cat_furniture,Office Furniture,office-furniture,Ergonomic chairs standing desks and accessories,,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+cat_displays,Monitors & Displays,monitors-displays,High-resolution displays gaming and professional monitors,,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+cat_smart_home,Smart Home Devices,smart-home-devices,Connected home automation gadgets and lighting,,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z

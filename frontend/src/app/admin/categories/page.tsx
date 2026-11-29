@@ -41,7 +41,7 @@ export default function AdminCategoriesPage() {
   const handleOpenEdit = (cat: Category) => {
     setEditingCategory(cat);
     setName(cat.name);
-    setSlug(cat.slug);
+    setSlug(cat.slug || "");
     setIsDialogOpen(true);
   };
 
@@ -79,7 +79,7 @@ export default function AdminCategoriesPage() {
   const filtered = categories.filter(
     (c) =>
       c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.slug.toLowerCase().includes(search.toLowerCase())
+      (c.slug || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (

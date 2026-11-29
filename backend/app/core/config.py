@@ -37,8 +37,8 @@ class Settings(BaseSettings):
     EMBEDDING_DIMENSION: int = 1536
 
     # Supabase Integration
-    SUPABASE_URL: str = "https://logxnxvmyzugactmjtqq.supabase.co"
-    SUPABASE_KEY: str = "sb_publishable_nyIpGvXT0u2WHINy9Rh_hg_Q13tdrvk"
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
     # Redis Integration

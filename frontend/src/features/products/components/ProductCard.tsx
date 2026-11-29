@@ -25,7 +25,7 @@ export function ProductCard({
 }: ProductCardProps) {
   const { toggleProduct, hasProduct } = useComparisonStore();
   const isComparing = hasProduct(product.id);
-  const primaryImage = product.images?.[0]?.url || "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=600&auto=format&fit=crop&q=80";
+  const primaryImage = product.images?.[0] || "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=600&auto=format&fit=crop&q=80";
 
   return (
     <div
@@ -38,21 +38,16 @@ export function ProductCard({
       <div className="relative aspect-16/10 w-full overflow-hidden bg-muted/40">
         <img
           src={primaryImage}
-          alt={product.images?.[0]?.alt || product.name}
+          alt={product.title}
           className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
         />
-        {product.price.discount_percentage && (
-          <Badge className="absolute left-2.5 top-2.5 bg-rose-600 text-white font-semibold text-[10px] px-1.5 py-0.5">
-            {product.price.discount_percentage}% OFF
-          </Badge>
-        )}
         <div className="absolute right-2.5 top-2.5">
           <Badge
-            variant={product.availability.in_stock ? "success" : "destructive"}
+            variant={product.inventory > 0 ? "success" : "destructive"}
             className="text-[10px] px-1.5 py-0.5 backdrop-blur-md"
           >
-            {product.availability.in_stock ? "In Stock" : "Backorder"}
+            {product.inventory > 0 ? "In Stock" : "Out of Stock"}
           </Badge>
         </div>
       </div>
@@ -61,19 +56,19 @@ export function ProductCard({
       <div className="flex flex-1 flex-col p-4">
         {/* Brand & Category */}
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-          <span className="font-medium text-foreground/80">{product.brand.name}</span>
-          <span>{product.category.name}</span>
+          <span className="font-medium text-foreground/80">{product.brand}</span>
+          <span>{product.category?.name}</span>
         </div>
 
         {/* Title */}
         <h4 className="font-semibold text-sm leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-          <Link href={`/products/${product.id}`}>{product.name}</Link>
+          <Link href={`/products/${product.id}`}>{product.title}</Link>
         </h4>
 
-        {/* Short description */}
-        {!compact && (
+        {/* Description */}
+        {!compact && product.description && (
           <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {product.short_description}
+            {product.description}
           </p>
         )}
 
@@ -91,14 +86,14 @@ export function ProductCard({
         )}
 
         {/* Key Specs tags */}
-        {!compact && product.specifications && (
+        {!compact && product.attributes && (
           <div className="mt-3 flex flex-wrap gap-1">
-            {Object.entries(product.specifications).slice(0, 2).map(([key, value]) => (
+            {Object.entries(product.attributes).slice(0, 2).map(([key, value]) => (
               <span
                 key={key}
                 className="rounded-md bg-muted/70 px-2 py-0.5 text-[11px] text-muted-foreground font-mono"
               >
-                {String(value)}
+                {key}: {String(value)}
               </span>
             ))}
           </div>
@@ -109,13 +104,8 @@ export function ProductCard({
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-base font-bold text-foreground">
-                {formatCurrency(product.price.amount, product.price.currency)}
+                {formatCurrency(product.price, product.currency)}
               </span>
-              {product.price.original_amount && product.price.original_amount > product.price.amount && (
-                <span className="text-xs text-muted-foreground line-through">
-                  {formatCurrency(product.price.original_amount, product.price.currency)}
-                </span>
-              )}
             </div>
           </div>
 

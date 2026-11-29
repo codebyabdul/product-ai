@@ -157,7 +157,7 @@ export default function AdminEmbeddingsPage() {
               <tr key={p.id} className="hover:bg-muted/20 transition-colors">
                 <td className="p-3 font-semibold text-foreground">
                   <div>
-                    <span>{p.name}</span>
+                    <span>{p.title}</span>
                     <span className="block text-[10px] font-mono text-muted-foreground">{p.sku}</span>
                   </div>
                 </td>

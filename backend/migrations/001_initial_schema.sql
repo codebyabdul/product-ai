@@ -83,3 +83,26 @@ CREATE TABLE IF NOT EXISTS messages (
 -- Vector Index (HNSW) for fast similarity searches
 CREATE INDEX IF NOT EXISTS product_embeddings_hnsw_idx 
 ON product_embeddings USING hnsw (embedding vector_cosine_ops);
+
+-- Semantic search RPC function for vector similarity matching
+CREATE OR REPLACE FUNCTION match_products (
+  query_embedding vector(1536),
+  match_threshold float DEFAULT 0.0,
+  match_count int DEFAULT 5
+)
+RETURNS TABLE (
+  product_id VARCHAR(64),
+  similarity float,
+  metadata jsonb
+)
+LANGUAGE sql STABLE
+AS $$
+  SELECT
+    product_embeddings.product_id,
+    ROUND((1 - (product_embeddings.embedding <=> query_embedding))::numeric, 4)::float AS similarity,
+    product_embeddings.metadata
+  FROM product_embeddings
+  WHERE 1 - (product_embeddings.embedding <=> query_embedding) >= match_threshold
+  ORDER BY similarity DESC
+  LIMIT match_count;
+$$;

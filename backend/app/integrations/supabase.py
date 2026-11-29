@@ -12,13 +12,14 @@ class SupabaseClientWrapper:
         self._initialize()
 
     def _initialize(self):
-        if not settings.SUPABASE_URL or not settings.SUPABASE_KEY:
+        api_key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_KEY
+        if not settings.SUPABASE_URL or not api_key:
             logger.info("Supabase is not configured. Falling back to in-memory store.")
             return
 
         try:
             from supabase import Client, create_client
-            self._client = create_client(settings.SUPABASE_URL, settings.SUPABASE_KEY)
+            self._client = create_client(settings.SUPABASE_URL, api_key)
             self._is_connected = True
             logger.info("Connected to Supabase successfully.")
         except Exception as e:

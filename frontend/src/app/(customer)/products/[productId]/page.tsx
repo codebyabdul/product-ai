@@ -90,13 +90,13 @@ export default function ProductDetailPage() {
         <div className="space-y-4">
           <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border bg-muted shadow-xs">
             <img
-              src={product.images?.[0]?.url || ""}
-              alt={product.name}
+              src={product.images?.[0] || ""}
+              alt={product.title}
               className="h-full w-full object-cover"
             />
             <div className="absolute left-3 top-3">
-              <Badge variant={product.availability.in_stock ? "success" : "destructive"}>
-                {product.availability.in_stock ? "In Stock" : "Unavailable"}
+              <Badge variant={product.inventory > 0 ? "success" : "destructive"}>
+                {product.inventory > 0 ? "In Stock" : "Unavailable"}
               </Badge>
             </div>
           </div>
@@ -105,13 +105,13 @@ export default function ProductDetailPage() {
         {/* Details & Metadata */}
         <div className="flex flex-col">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
-            <span className="font-semibold text-foreground uppercase tracking-wider">{product.brand.name}</span>
+            <span className="font-semibold text-foreground uppercase tracking-wider">{product.brand}</span>
             <span>•</span>
-            <span>{product.category.name}</span>
+            <span>{product.category?.name}</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            {product.name}
+            {product.title}
           </h1>
 
           {/* Rating */}
@@ -128,13 +128,8 @@ export default function ProductDetailPage() {
           {/* Price */}
           <div className="mt-4 flex items-baseline gap-2">
             <span className="text-3xl font-black text-foreground">
-              {formatCurrency(product.price.amount, product.price.currency)}
+              {formatCurrency(product.price, product.currency)}
             </span>
-            {product.price.original_amount && product.price.original_amount > product.price.amount && (
-              <span className="text-sm text-muted-foreground line-through">
-                {formatCurrency(product.price.original_amount, product.price.currency)}
-              </span>
-            )}
           </div>
 
           <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
@@ -145,8 +140,8 @@ export default function ProductDetailPage() {
           {product.tags && product.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
               {product.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="text-xs">
-                  {tag}
+                <Badge key={tag.id} variant="secondary" className="text-xs">
+                  {tag.name}
                 </Badge>
               ))}
             </div>
@@ -156,7 +151,7 @@ export default function ProductDetailPage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button
               className="gap-2 shadow-xs"
-              onClick={() => router.push(`/chat?prompt=${encodeURIComponent(`Tell me more about ${product.name} and how it compares to alternatives.`)}`)}
+              onClick={() => router.push(`/chat?prompt=${encodeURIComponent(`Tell me more about ${product.title} and how it compares to alternatives.`)}`)}
             >
               <Bot className="h-4 w-4" />
               <span>Ask AI About This Product</span>
@@ -175,12 +170,12 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Specifications Table */}
-      {product.specifications && (
+      {product.attributes && Object.keys(product.attributes).length > 0 && (
         <div className="mt-14 border-t pt-8">
           <h3 className="text-lg font-bold tracking-tight mb-4">Technical Specifications</h3>
           <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
-              {Object.entries(product.specifications).map(([key, val]) => (
+              {Object.entries(product.attributes).map(([key, val]) => (
                 <div key={key} className="flex justify-between p-3.5 text-xs hover:bg-muted/30">
                   <span className="font-medium text-muted-foreground">{key}</span>
                   <span className="font-mono text-foreground font-semibold">{String(val)}</span>

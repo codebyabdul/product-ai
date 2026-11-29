@@ -127,7 +127,7 @@ export default function AdminProductsPage() {
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
               {categories.map((c) => (
-                <SelectItem key={c.id} value={c.slug}>
+                <SelectItem key={c.id} value={c.slug || c.id}>
                   {c.name}
                 </SelectItem>
               ))}
@@ -179,8 +179,8 @@ export default function AdminProductsPage() {
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         <img
-                          src={p.images?.[0]?.url || ""}
-                          alt={p.name}
+                          src={p.images?.[0] || ""}
+                          alt={p.title}
                           className="h-9 w-9 rounded-md object-cover border shrink-0"
                         />
                         <div>
@@ -188,16 +188,16 @@ export default function AdminProductsPage() {
                             href={`/admin/products/${p.id}`}
                             className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1"
                           >
-                            {p.name}
+                            {p.title}
                           </Link>
-                          <span className="text-[10px] text-muted-foreground">{p.brand.name}</span>
+                          <span className="text-[10px] text-muted-foreground">{p.brand}</span>
                         </div>
                       </div>
                     </td>
                     <td className="p-3 font-mono text-[11px] text-muted-foreground">{p.sku}</td>
-                    <td className="p-3 text-muted-foreground">{p.category.name}</td>
+                    <td className="p-3 text-muted-foreground">{p.category?.name}</td>
                     <td className="p-3 font-bold text-foreground">
-                      {formatCurrency(p.price.amount, p.price.currency)}
+                      {formatCurrency(p.price, p.currency)}
                     </td>
                     <td className="p-3">
                       <Badge

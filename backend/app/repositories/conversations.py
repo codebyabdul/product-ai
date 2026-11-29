@@ -1,5 +1,7 @@
-from typing import Dict, List, Optional
+import asyncio
 from datetime import datetime, timezone
+from typing import Dict, List, Optional
+from app.integrations.supabase import supabase_client
 from app.schemas.conversation import ConversationCreate, ConversationResponse, ConversationUpdate
 from app.utils.ids import generate_prefixed_id
 
@@ -9,6 +11,18 @@ class ConversationRepository:
         self._conversations: Dict[str, dict] = {}
 
     async def list_conversations(self, user_id: Optional[str] = None) -> List[ConversationResponse]:
+        if supabase_client.is_connected:
+            try:
+                client = supabase_client.client
+                query = client.table("conversations").select("*, messages(*)").order("updated_at", desc=True)
+                if user_id:
+                    query = query.eq("user_id", user_id)
+                res = await asyncio.to_thread(query.execute)
+                if res and res.data:
+                    return [ConversationResponse(**c) for c in res.data]
+            except Exception:
+                pass
+
         items = list(self._conversations.values())
         if user_id:
             items = [c for c in items if c.get("user_id") == user_id]
@@ -16,6 +30,17 @@ class ConversationRepository:
         return [ConversationResponse(**c) for c in items]
 
     async def get_by_id(self, conversation_id: str) -> Optional[ConversationResponse]:
+        if supabase_client.is_connected:
+            try:
+                client = supabase_client.client
+                res = await asyncio.to_thread(
+                    client.table("conversations").select("*, messages(*)").eq("id", conversation_id).single().execute
+                )
+                if res and res.data:
+                    return ConversationResponse(**res.data)
+            except Exception:
+                pass
+
         c = self._conversations.get(conversation_id)
         return ConversationResponse(**c) if c else None
 
@@ -26,19 +51,52 @@ class ConversationRepository:
         conv_dict["messages"] = []
         conv_dict["created_at"] = datetime.now(timezone.utc)
         conv_dict["updated_at"] = datetime.now(timezone.utc)
+
+        if supabase_client.is_connected:
+            try:
+                client = supabase_client.client
+                db_payload = {**conv_dict}
+                db_payload.pop("messages", None)
+                db_payload["created_at"] = db_payload["created_at"].isoformat()
+                db_payload["updated_at"] = db_payload["updated_at"].isoformat()
+                await asyncio.to_thread(client.table("conversations").insert(db_payload).execute)
+            except Exception:
+                pass
+
         self._conversations[cid] = conv_dict
         return ConversationResponse(**conv_dict)
 
     async def update(self, conversation_id: str, data: ConversationUpdate) -> Optional[ConversationResponse]:
+        update_data = data.model_dump(exclude_unset=True)
+        update_data["updated_at"] = datetime.now(timezone.utc)
+
+        if supabase_client.is_connected:
+            try:
+                client = supabase_client.client
+                db_payload = {**update_data}
+                db_payload["updated_at"] = db_payload["updated_at"].isoformat()
+                await asyncio.to_thread(
+                    client.table("conversations").update(db_payload).eq("id", conversation_id).execute
+                )
+                return await self.get_by_id(conversation_id)
+            except Exception:
+                pass
+
         c = self._conversations.get(conversation_id)
         if not c:
             return None
-        update_data = data.model_dump(exclude_unset=True)
-        update_data["updated_at"] = datetime.now(timezone.utc)
         c.update(update_data)
         return ConversationResponse(**c)
 
     async def delete(self, conversation_id: str) -> bool:
+        if supabase_client.is_connected:
+            try:
+                client = supabase_client.client
+                await asyncio.to_thread(
+                    client.table("conversations").delete().eq("id", conversation_id).execute
+                )
+            except Exception:
+                pass
         return bool(self._conversations.pop(conversation_id, None))
 
 

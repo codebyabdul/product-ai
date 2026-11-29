@@ -191,7 +191,7 @@ export default function AdminPlaygroundPage() {
                 <div className="flex flex-wrap gap-2">
                   {retrievedProducts.map((p) => (
                     <Badge key={p.id} variant="secondary" className="text-xs py-1 px-2.5">
-                      {p.name} (${p.price.amount})
+                      {p.title || p.name} (${p.price?.amount ?? p.price})
                     </Badge>
                   ))}
                 </div>

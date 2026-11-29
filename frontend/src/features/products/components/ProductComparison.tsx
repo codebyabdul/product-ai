@@ -27,10 +27,10 @@ export function ProductComparison({
     );
   }
 
-  // Gather all unique specification keys across products
+  // Gather all unique attribute keys across products
   const specKeys = Array.from(
     new Set(
-      products.flatMap((p) => (p.specifications ? Object.keys(p.specifications) : []))
+      products.flatMap((p) => (p.attributes ? Object.keys(p.attributes) : []))
     )
   );
 
@@ -51,7 +51,7 @@ export function ProductComparison({
             variant="ghost"
             onClick={() =>
               onAskFollowup(
-                `Compare ${products.map((p) => p.name).join(" and ")} for performance and value.`
+                `Compare ${products.map((p) => p.title).join(" and ")} for performance and value.`
               )
             }
             className="text-xs gap-1.5 text-primary hover:text-primary hover:bg-primary/10 h-7"
@@ -74,8 +74,8 @@ export function ProductComparison({
                   <div className="flex flex-col gap-2">
                     <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
                       <img
-                        src={product.images?.[0]?.url || ""}
-                        alt={product.name}
+                        src={product.images?.[0] || ""}
+                        alt={product.title}
                         className="h-full w-full object-cover"
                       />
                       {onRemove && (
@@ -90,10 +90,10 @@ export function ProductComparison({
                     </div>
                     <div>
                       <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                        {product.brand.name}
+                        {product.brand}
                       </span>
                       <h5 className="font-semibold text-xs leading-snug line-clamp-2 hover:text-primary">
-                        <Link href={`/products/${product.id}`}>{product.name}</Link>
+                        <Link href={`/products/${product.id}`}>{product.title}</Link>
                       </h5>
                     </div>
                   </div>
@@ -108,7 +108,7 @@ export function ProductComparison({
               <td className="p-3 font-medium text-xs text-muted-foreground bg-muted/10">Price</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3 font-bold text-sm">
-                  {formatCurrency(p.price.amount, p.price.currency)}
+                  {formatCurrency(p.price, p.currency)}
                 </td>
               ))}
             </tr>
@@ -118,8 +118,8 @@ export function ProductComparison({
               <td className="p-3 font-medium text-xs text-muted-foreground bg-muted/10">Availability</td>
               {products.map((p) => (
                 <td key={p.id} className="p-3 text-xs">
-                  <Badge variant={p.availability.in_stock ? "success" : "destructive"} className="text-[10px]">
-                    {p.availability.in_stock ? "In Stock" : "Unavailable"}
+                  <Badge variant={p.inventory > 0 ? "success" : "destructive"} className="text-[10px]">
+                    {p.inventory > 0 ? "In Stock" : "Unavailable"}
                   </Badge>
                 </td>
               ))}
@@ -139,12 +139,12 @@ export function ProductComparison({
               ))}
             </tr>
 
-            {/* Dynamic Specifications */}
+            {/* Dynamic Attributes */}
             {specKeys.map((key) => (
               <tr key={key} className="hover:bg-muted/20">
                 <td className="p-3 font-medium text-xs text-muted-foreground bg-muted/10">{key}</td>
                 {products.map((p) => {
-                  const val = p.specifications?.[key];
+                  const val = p.attributes?.[key];
                   return (
                     <td key={p.id} className="p-3 text-xs font-mono text-foreground/90">
                       {val !== undefined ? String(val) : <Minus className="h-3 w-3 text-muted-foreground" />}

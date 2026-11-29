@@ -159,11 +159,11 @@ export default function AdminDashboardPage() {
                   <tr key={p.id} className="hover:bg-muted/20 transition-colors">
                     <td className="p-3 font-medium">
                       <Link href={`/admin/products/${p.id}`} className="hover:text-primary">
-                        {p.name}
+                        {p.title}
                       </Link>
                     </td>
-                    <td className="p-3 text-muted-foreground">{p.category.name}</td>
-                    <td className="p-3 font-semibold">${p.price.amount}</td>
+                    <td className="p-3 text-muted-foreground">{p.category?.name}</td>
+                    <td className="p-3 font-semibold">${p.price}</td>
                     <td className="p-3">
                       <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
                         Indexed

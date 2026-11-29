@@ -1,6 +1,10 @@
-from typing import Any, Dict, List, Optional
+import asyncio
 from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+from app.core.logging import logger
+from app.integrations.supabase import supabase_client
 from app.models.enums import ProductStatus
+from app.schemas.category import CategoryResponse
 from app.schemas.product import ProductCreate, ProductFilter, ProductResponse, ProductUpdate
 from app.schemas.tag import TagResponse
 from app.utils.ids import generate_prefixed_id
@@ -8,11 +12,13 @@ from app.utils.text import slugify
 
 
 class ProductRepository:
-    """Product repository supporting in-memory storage with Supabase bridge readiness."""
+    """Product repository supporting Supabase with in-memory fallback for local testing."""
 
     def __init__(self):
         self._products: Dict[str, dict] = {}
-        self._seed_sample_products()
+        # Only seed sample products when Supabase is not configured
+        if not supabase_client.is_connected:
+            self._seed_sample_products()
 
     def _seed_sample_products(self):
         sample_data = [
@@ -72,6 +78,61 @@ class ProductRepository:
             self._products[p["id"]] = p
 
     async def list_products(self, filter_params: ProductFilter) -> tuple[List[ProductResponse], int]:
+        if supabase_client.is_connected:
+            return await self._list_from_supabase(filter_params)
+        return await self._list_from_memory(filter_params)
+
+    async def _list_from_supabase(self, filter_params: ProductFilter) -> tuple[List[ProductResponse], int]:
+        client = supabase_client.client
+        query = client.table("products").select("*, categories(*)", count="exact")
+
+        if filter_params.query:
+            query = query.ilike("title", f"%{filter_params.query}%")
+        if filter_params.category_id:
+            query = query.eq("category_id", filter_params.category_id)
+        if filter_params.min_price is not None:
+            query = query.gte("price", filter_params.min_price)
+        if filter_params.max_price is not None:
+            query = query.lte("price", filter_params.max_price)
+        if filter_params.status:
+            query = query.eq("status", filter_params.status.value)
+
+        start = (filter_params.page - 1) * filter_params.page_size
+        end = start + filter_params.page_size - 1
+        query = query.range(start, end)
+
+        try:
+            response = await asyncio.to_thread(query.execute)
+            print("response *************** ", response)
+        except Exception as e:
+            # Fallback to simple select without join if relationship isn't configured in Supabase yet
+            logger.warning(f"Supabase join query failed ({e}), falling back to direct select")
+            fallback_query = client.table("products").select("*", count="exact")
+            if filter_params.query:
+                fallback_query = fallback_query.ilike("title", f"%{filter_params.query}%")
+            if filter_params.category_id:
+                fallback_query = fallback_query.eq("category_id", filter_params.category_id)
+            if filter_params.min_price is not None:
+                fallback_query = fallback_query.gte("price", filter_params.min_price)
+            if filter_params.max_price is not None:
+                fallback_query = fallback_query.lte("price", filter_params.max_price)
+            if filter_params.status:
+                fallback_query = fallback_query.eq("status", filter_params.status.value)
+            fallback_query = fallback_query.range(start, end)
+            response = await asyncio.to_thread(fallback_query.execute)
+
+        total = response.count if response.count is not None else len(response.data)
+
+        items = []
+        for row in response.data:
+            cat_data = row.pop("categories", None)
+            if cat_data:
+                row["category"] = CategoryResponse(**cat_data)
+            items.append(ProductResponse(**row))
+
+        return items, total
+
+    async def _list_from_memory(self, filter_params: ProductFilter) -> tuple[List[ProductResponse], int]:
         items = list(self._products.values())
         if filter_params.query:
             q = filter_params.query.lower()
@@ -95,6 +156,24 @@ class ProductRepository:
         return [ProductResponse(**item) for item in sliced], total
 
     async def get_by_id(self, product_id: str) -> Optional[ProductResponse]:
+        if supabase_client.is_connected:
+            client = supabase_client.client
+            try:
+                response = await asyncio.to_thread(
+                    client.table("products").select("*, categories(*)").eq("id", product_id).single().execute
+                )
+            except Exception:
+                response = await asyncio.to_thread(
+                    client.table("products").select("*").eq("id", product_id).single().execute
+                )
+            if response and response.data:
+                row = response.data
+                cat_data = row.pop("categories", None)
+                if cat_data:
+                    row["category"] = CategoryResponse(**cat_data)
+                return ProductResponse(**row)
+            return None
+
         item = self._products.get(product_id)
         return ProductResponse(**item) if item else None
 
@@ -103,31 +182,58 @@ class ProductRepository:
         product_dict = data.model_dump()
         product_dict["id"] = prod_id
         product_dict["slug"] = data.slug or slugify(data.title)
-        product_dict["tags"] = [
+        tags_raw = product_dict.pop("tags", [])
+        tags_objs = [
             TagResponse(id=generate_prefixed_id("tag"), name=t, slug=slugify(t))
-            for t in data.tags
+            for t in tags_raw
         ]
         product_dict["created_at"] = datetime.now(timezone.utc)
         product_dict["updated_at"] = datetime.now(timezone.utc)
+
+        if supabase_client.is_connected:
+            client = supabase_client.client
+            db_payload = {**product_dict}
+            db_payload["created_at"] = db_payload["created_at"].isoformat()
+            db_payload["updated_at"] = db_payload["updated_at"].isoformat()
+            await asyncio.to_thread(client.table("products").insert(db_payload).execute)
+
+        product_dict["tags"] = tags_objs
         self._products[prod_id] = product_dict
         return ProductResponse(**product_dict)
 
     async def update(self, product_id: str, data: ProductUpdate) -> Optional[ProductResponse]:
+        update_data = data.model_dump(exclude_unset=True)
+        update_data["updated_at"] = datetime.now(timezone.utc)
+
+        if supabase_client.is_connected:
+            client = supabase_client.client
+            db_payload = {**update_data}
+            db_payload.pop("tags", None)
+            db_payload["updated_at"] = db_payload["updated_at"].isoformat()
+            await asyncio.to_thread(
+                client.table("products").update(db_payload).eq("id", product_id).execute
+            )
+            return await self.get_by_id(product_id)
+
         if product_id not in self._products:
             return None
         current = self._products[product_id]
-        update_data = data.model_dump(exclude_unset=True)
         if "tags" in update_data and update_data["tags"] is not None:
             update_data["tags"] = [
                 TagResponse(id=generate_prefixed_id("tag"), name=t, slug=slugify(t))
                 for t in update_data["tags"]
             ]
-        update_data["updated_at"] = datetime.now(timezone.utc)
         current.update(update_data)
         self._products[product_id] = current
         return ProductResponse(**current)
 
     async def delete(self, product_id: str) -> bool:
+        if supabase_client.is_connected:
+            client = supabase_client.client
+            await asyncio.to_thread(
+                client.table("products").delete().eq("id", product_id).execute
+            )
+            return True
         return bool(self._products.pop(product_id, None))
 
 

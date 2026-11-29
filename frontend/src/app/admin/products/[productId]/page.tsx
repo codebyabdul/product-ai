@@ -33,17 +33,15 @@ export default function AdminProductFormPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   // Form fields
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
   const [sku, setSku] = useState("");
-  const [brandName, setBrandName] = useState("");
+  const [brand, setBrand] = useState("");
   const [categorySlug, setCategorySlug] = useState("laptops-computers");
-  const [shortDesc, setShortDesc] = useState("");
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("999");
-  const [originalPrice, setOriginalPrice] = useState("999");
   const [currency, setCurrency] = useState("USD");
   const [imageUrl, setImageUrl] = useState("https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80");
-  const [inStock, setInStock] = useState(true);
+  const [inventory, setInventory] = useState(50);
   const [status, setStatus] = useState<"active" | "draft" | "archived">("active");
 
   useEffect(() => {
@@ -58,18 +56,16 @@ export default function AdminProductFormPage() {
 
         if (!isNew && productId) {
           const p = await productsService.getProductById(productId);
-          setName(p.name);
-          setSku(p.sku);
-          setBrandName(p.brand.name);
-          setCategorySlug(p.category.slug);
-          setShortDesc(p.short_description);
-          setDesc(p.description);
-          setPrice(String(p.price.amount));
-          setOriginalPrice(String(p.price.original_amount || p.price.amount));
-          setCurrency(p.price.currency);
-          setImageUrl(p.images?.[0]?.url || "");
-          setInStock(p.availability.in_stock);
-          setStatus(p.status);
+          setTitle(p.title);
+          setSku(p.sku || "");
+          setBrand(p.brand || "");
+          setCategorySlug(p.category?.slug || "laptops-computers");
+          setDesc(p.description || "");
+          setPrice(String(p.price));
+          setCurrency(p.currency || "USD");
+          setImageUrl(p.images?.[0] || "");
+          setInventory(p.inventory ?? 0);
+          setStatus(p.status || "active");
         }
       } catch (err) {
         toast.error("Failed to load product data");
@@ -82,34 +78,34 @@ export default function AdminProductFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !price) {
+    if (!title || !price) {
       toast.error("Please fill in required fields");
       return;
     }
     setIsSaving(true);
     try {
       const selectedCat = categories.find((c) => c.slug === categorySlug) || {
-        id: "cat-laptops",
+        id: "cat_laptops",
         name: "Laptops & Computers",
         slug: categorySlug,
       };
 
       const productPayload: Partial<Product> = {
         id: isNew ? undefined : productId,
-        name,
+        title,
+        slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         sku: sku || `SKU-${Date.now()}`,
-        brand: { id: `br-${brandName.toLowerCase().replace(/\s+/g, "-")}`, name: brandName || "Generic" },
+        brand: brand || "Generic",
+        category_id: selectedCat.id,
         category: selectedCat,
-        short_description: shortDesc,
         description: desc,
-        price: {
-          amount: parseFloat(price),
-          original_amount: parseFloat(originalPrice) || parseFloat(price),
-          currency,
-        },
-        images: [{ id: "img-1", url: imageUrl, alt: name, is_primary: true }],
-        availability: { in_stock: inStock, status: inStock ? "in_stock" : "out_of_stock" },
+        price: parseFloat(price) || 0,
+        currency,
+        images: imageUrl ? [imageUrl] : [],
+        inventory,
         status,
+        attributes: {},
+        tags: [],
       };
 
       await productsService.saveProduct(productPayload);
@@ -142,7 +138,7 @@ export default function AdminProductFormPage() {
             </Link>
           </Button>
           <h1 className="text-xl font-bold tracking-tight">
-            {isNew ? "Create New Product" : `Edit: ${name}`}
+            {isNew ? "Create New Product" : `Edit: ${title}`}
           </h1>
         </div>
       </div>
@@ -160,8 +156,8 @@ export default function AdminProductFormPage() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground">Product Title *</label>
                   <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. MacBook Pro 14 M3 Pro"
                     required
                   />
@@ -171,8 +167,8 @@ export default function AdminProductFormPage() {
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">Brand Name *</label>
                     <Input
-                      value={brandName}
-                      onChange={(e) => setBrandName(e.target.value)}
+                      value={brand}
+                      onChange={(e) => setBrand(e.target.value)}
                       placeholder="e.g. Apple"
                       required
                     />
@@ -188,16 +184,7 @@ export default function AdminProductFormPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">Short Description (for Chat Cards)</label>
-                  <Input
-                    value={shortDesc}
-                    onChange={(e) => setShortDesc(e.target.value)}
-                    placeholder="Brief 1-line elevator pitch..."
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">Full Description</label>
+                  <label className="text-xs font-semibold text-foreground">Description</label>
                   <Textarea
                     value={desc}
                     onChange={(e) => setDesc(e.target.value)}
@@ -213,7 +200,7 @@ export default function AdminProductFormPage() {
                 <CardTitle className="text-sm font-semibold">Pricing & Inventory</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">Price ($) *</label>
                     <Input
@@ -225,15 +212,6 @@ export default function AdminProductFormPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Original Price ($)</label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={originalPrice}
-                      onChange={(e) => setOriginalPrice(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">Currency</label>
                     <Input
                       value={currency}
@@ -242,12 +220,13 @@ export default function AdminProductFormPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t pt-3">
-                  <div>
-                    <label className="text-xs font-semibold text-foreground">In Stock Availability</label>
-                    <p className="text-[11px] text-muted-foreground">Is this item currently available to purchase?</p>
-                  </div>
-                  <Switch checked={inStock} onCheckedChange={setInStock} />
+                <div className="space-y-1.5 border-t pt-3">
+                  <label className="text-xs font-semibold text-foreground">Inventory Units in Stock</label>
+                  <Input
+                    type="number"
+                    value={inventory}
+                    onChange={(e) => setInventory(parseInt(e.target.value) || 0)}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -282,7 +261,7 @@ export default function AdminProductFormPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map((c) => (
-                        <SelectItem key={c.id} value={c.slug}>
+                        <SelectItem key={c.id} value={c.slug || c.id}>
                           {c.name}
                         </SelectItem>
                       ))}
