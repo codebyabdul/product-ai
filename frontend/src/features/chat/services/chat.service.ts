@@ -1,11 +1,151 @@
-import { API_BASE_URL, IS_MOCK_FALLBACK_ENABLED } from "@/lib/api/client";
+import { apiClient, API_BASE_URL, IS_MOCK_FALLBACK_ENABLED } from "@/lib/api/client";
 import { parseSSEStream, SSECallbacks } from "../utils/sse-parser";
 import { ChatMessage, Conversation, SendMessagePayload } from "../types/chat.types";
 import { MOCK_PRODUCTS } from "@/features/products/services/products.service";
+import { Product } from "@/features/products/types";
+import { GenUIComponentEnvelope } from "@/features/genui/schemas";
 
 const STORAGE_KEY = "productai_conversations";
 
+function normalizeGenUIProduct(raw: any): Product {
+  const brand =
+    raw?.brand_obj && typeof raw.brand_obj === "object"
+      ? raw.brand_obj
+      : typeof raw?.brand === "string"
+        ? { id: raw?.brand_id || raw.brand, name: raw.brand }
+        : raw?.brand;
+
+  return {
+    ...raw,
+    id: String(raw?.id || ""),
+    title: raw?.title || "Product",
+    description: raw?.description || raw?.short_description || "",
+    price: Number(raw?.price ?? 0),
+    currency: raw?.currency || "USD",
+    inventory: typeof raw?.inventory === "number" ? raw.inventory : 1,
+    images: Array.isArray(raw?.images) ? raw.images : [],
+    status: raw?.status || "active",
+    brand,
+    category: raw?.category && typeof raw.category === "object" ? raw.category : undefined,
+    attributes: raw?.attributes && typeof raw.attributes === "object" ? raw.attributes : undefined,
+    tags: Array.isArray(raw?.tags) ? raw.tags : undefined,
+  };
+}
+
+function extractGenUIAndProducts(
+  genuiPayload: any,
+  suggestedActions?: unknown,
+  idSeed = Date.now()
+): { products: Product[]; genui: GenUIComponentEnvelope[] } {
+  const components: GenUIComponentEnvelope[] = [];
+  let products: Product[] = [];
+
+  if (genuiPayload?.components && Array.isArray(genuiPayload.components)) {
+    components.push(...genuiPayload.components);
+  } else if (Array.isArray(genuiPayload?.component?.props?.items)) {
+    products = genuiPayload.component.props.items.map(normalizeGenUIProduct);
+    if (products.length > 0) {
+      components.push({
+        id: genuiPayload.component.id || `genui-grid-${idSeed}`,
+        type: "product_grid",
+        data: {
+          title: genuiPayload.component.props.title || "Recommended Products",
+          product_ids: products.map((p) => p.id),
+        },
+      });
+    }
+  }
+
+  if (Array.isArray(suggestedActions) && suggestedActions.length > 0) {
+    components.push({
+      id: `genui-followup-${idSeed}`,
+      type: "follow_up_suggestions",
+      data: {
+        suggestions: suggestedActions.filter((s): s is string => typeof s === "string"),
+      },
+    });
+  }
+
+  return { products, genui: components };
+}
+
+function mapBackendMessage(raw: any): ChatMessage {
+  const { products, genui } = extractGenUIAndProducts(
+    raw?.metadata?.genui,
+    raw?.metadata?.suggested_actions,
+    raw?.id || Date.now()
+  );
+
+  return {
+    id: String(raw?.id || `msg-${Date.now()}`),
+    role: raw?.role || "assistant",
+    content: raw?.content || "",
+    status: "complete",
+    created_at: raw?.created_at || new Date().toISOString(),
+    ...(products.length > 0 ? { products } : {}),
+    ...(genui.length > 0 ? { genui } : {}),
+  };
+}
+
+function mapBackendConversation(raw: any): Conversation {
+  return {
+    id: String(raw?.id || ""),
+    title: raw?.title || "Untitled Chat",
+    created_at: raw?.created_at || new Date().toISOString(),
+    updated_at: raw?.updated_at || raw?.created_at || new Date().toISOString(),
+    messages: Array.isArray(raw?.messages) ? raw.messages.map(mapBackendMessage) : [],
+  };
+}
+
 export const chatService = {
+  async fetchConversations(): Promise<Conversation[]> {
+    try {
+      const response = await apiClient.get("/api/v1/conversations");
+      const list = Array.isArray(response.data)
+        ? response.data.map(mapBackendConversation)
+        : [];
+      if (typeof window !== "undefined") {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+      return list;
+    } catch (error) {
+      if (IS_MOCK_FALLBACK_ENABLED) {
+        return this.getConversations();
+      }
+      throw error;
+    }
+  },
+
+  async fetchConversation(id: string): Promise<Conversation | null> {
+    if (!id || id.startsWith("draft-") || id === "conv-sample-1") {
+      return null;
+    }
+    try {
+      const response = await apiClient.get(`/api/v1/conversations/${id}`);
+      const conv = mapBackendConversation(response.data);
+      this.saveConversation(conv);
+      return conv;
+    } catch (error) {
+      if (IS_MOCK_FALLBACK_ENABLED) {
+        return this.getConversation(id) || null;
+      }
+      throw error;
+    }
+  },
+
+  async removeConversation(id: string): Promise<void> {
+    if (id && !id.startsWith("draft-") && id !== "conv-sample-1") {
+      try {
+        await apiClient.delete(`/api/v1/conversations/${id}`);
+      } catch (error) {
+        if (!IS_MOCK_FALLBACK_ENABLED) {
+          throw error;
+        }
+      }
+    }
+    this.deleteConversation(id);
+  },
+
   getConversations(): Conversation[] {
     if (typeof window === "undefined") return [];
     try {
@@ -14,7 +154,10 @@ export const chatService = {
     } catch (e) {
       console.warn("Failed to read conversations from localStorage", e);
     }
-    // Return sample conversation
+    if (!IS_MOCK_FALLBACK_ENABLED) {
+      return [];
+    }
+    // Return sample conversation only in offline mock mode
     const defaultConv: Conversation = {
       id: "conv-sample-1",
       title: "Laptops under $1,000 for programming",
@@ -80,6 +223,87 @@ export const chatService = {
     if (typeof window === "undefined") return;
     const list = this.getConversations().filter((c) => c.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  },
+
+  async sendChat(
+    payload: SendMessagePayload,
+    callbacks: SSECallbacks,
+    signal?: AbortSignal
+  ): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("productai_token") : null;
+    let requestSucceeded = false;
+
+    const cleanConversationId =
+      payload.conversation_id &&
+      !payload.conversation_id.startsWith("draft-") &&
+      payload.conversation_id !== "conv-sample-1"
+        ? payload.conversation_id
+        : undefined;
+
+    const requestBody: SendMessagePayload = {
+      ...payload,
+      conversation_id: cleanConversationId,
+    };
+
+    try {
+      callbacks.onStatus?.({ status: "generating" });
+
+      const response = await fetch(`${API_BASE_URL}/api/v1/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(requestBody),
+        signal,
+      });
+
+      if (response.ok) {
+        requestSucceeded = true;
+        const data = await response.json();
+
+        const replyText = data?.assistant_message?.content || "";
+        if (replyText) {
+          callbacks.onToken?.({ text: replyText });
+        }
+
+        const { products, genui } = extractGenUIAndProducts(
+          data?.genui_payload,
+          data?.suggested_actions
+        );
+
+        if (products.length > 0) {
+          callbacks.onProducts?.({ items: products });
+        }
+
+        if (genui.length > 0) {
+          callbacks.onGenUI?.({ components: genui });
+        }
+
+        callbacks.onDone?.({
+          conversation_id: data?.conversation_id || cleanConversationId || "",
+        });
+        return;
+      }
+
+      if (!IS_MOCK_FALLBACK_ENABLED) {
+        const errData = await response.json().catch(() => ({}));
+        callbacks.onError?.({
+          error: errData?.detail || errData?.message || `Request failed with status ${response.status}`,
+        });
+        return;
+      }
+    } catch (err: any) {
+      if (signal?.aborted) return;
+      if (!IS_MOCK_FALLBACK_ENABLED) {
+        callbacks.onError?.({ error: err.message || "Network request failed" });
+        return;
+      }
+    }
+
+    if (IS_MOCK_FALLBACK_ENABLED && !requestSucceeded) {
+      await simulateMockStream(payload, callbacks, signal);
+    }
   },
 
   async streamChat(
@@ -219,7 +443,7 @@ async function simulateMockStream(
         data: {
           title: "Price Comparison ($ USD)",
           data: matched.map((p) => ({
-            name: p.brand + " " + p.title.split(" ")[0],
+            name: (p.brand?.name ? `${p.brand.name} ` : "") + p.title.split(" ")[0],
             price: p.price,
           })),
         },

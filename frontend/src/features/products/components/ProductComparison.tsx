@@ -90,7 +90,7 @@ export function ProductComparison({
                     </div>
                     <div>
                       <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                        {product.brand}
+                        {product.brand?.name}
                       </span>
                       <h5 className="font-semibold text-xs leading-snug line-clamp-2 hover:text-primary">
                         <Link href={`/products/${product.id}`}>{product.title}</Link>

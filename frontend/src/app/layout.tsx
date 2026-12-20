@@ -20,7 +20,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background font-sans antialiased selection:bg-primary/20 selection:text-primary" suppressHydrationWarning>
         <QueryProvider>
           <Navbar />
-          <main className="flex-1 flex flex-col">{children}</main>
+          <main className="flex-1 flex flex-col min-h-0">{children}</main>
           <Toaster position="top-right" richColors closeButton />
         </QueryProvider>
       </body>

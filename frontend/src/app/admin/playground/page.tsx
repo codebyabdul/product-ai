@@ -33,8 +33,8 @@ import { toast } from "sonner";
 
 export default function AdminPlaygroundPage() {
   const [provider, setProvider] = useState("openai");
-  const [model, setModel] = useState("gpt-4o-mini");
-  const [prompt, setPrompt] = useState("Find me a lightweight laptop for programming under $1,000 and compare options");
+  const [model, setModel] = useState("gpt-4.1-mini");
+  const [prompt, setPrompt] = useState("Find wireless noise-cancelling headphones from Sony");
   const [responseContent, setResponseContent] = useState("");
   const [retrievedProducts, setRetrievedProducts] = useState<any[]>([]);
   const [genuiComponents, setGenuiComponents] = useState<any[]>([]);
@@ -49,7 +49,7 @@ export default function AdminPlaygroundPage() {
     setGenuiComponents([]);
 
     try {
-      await chatService.streamChat(
+      await chatService.sendChat(
         {
           message: prompt,
           model,
@@ -127,6 +127,7 @@ export default function AdminPlaygroundPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="gpt-4.1-mini">gpt-4.1-mini</SelectItem>
                       <SelectItem value="gpt-4o-mini">gpt-4o-mini</SelectItem>
                       <SelectItem value="gpt-4o">gpt-4o</SelectItem>
                       <SelectItem value="gemini-1.5-flash">gemini-1.5-flash</SelectItem>

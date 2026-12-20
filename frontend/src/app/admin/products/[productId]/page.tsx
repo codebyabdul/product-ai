@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save, Trash2, Database, Sparkles, Loader2 } from "lucide-react";
 import { productsService } from "@/features/products/services/products.service";
-import { Product, Category, Tag } from "@/features/products/types";
+import { Product, Category, Tag, Brand } from "@/features/products/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +28,7 @@ export default function AdminProductFormPage() {
   const isNew = !productId || productId === "new";
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [isLoading, setIsLoading] = useState(!isNew);
   const [isSaving, setIsSaving] = useState(false);
@@ -35,36 +36,47 @@ export default function AdminProductFormPage() {
   // Form fields
   const [title, setTitle] = useState("");
   const [sku, setSku] = useState("");
-  const [brand, setBrand] = useState("");
+  const [brandId, setBrandId] = useState("");
   const [categorySlug, setCategorySlug] = useState("laptops-computers");
+  const [shortDesc, setShortDesc] = useState("");
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("999");
+  const [originalPrice, setOriginalPrice] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [imageUrl, setImageUrl] = useState("https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80");
   const [inventory, setInventory] = useState(50);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [status, setStatus] = useState<"active" | "draft" | "archived">("active");
 
   useEffect(() => {
     async function init() {
       try {
-        const [cats, tgs] = await Promise.all([
+        const [cats, brds, tgs] = await Promise.all([
           productsService.getCategories(),
+          productsService.getBrands(),
           productsService.getTags(),
         ]);
         setCategories(cats);
+        setBrands(brds);
         setTags(tgs);
+        if (brds.length > 0) {
+          setBrandId(brds[0].id);
+        }
 
         if (!isNew && productId) {
           const p = await productsService.getProductById(productId);
           setTitle(p.title);
           setSku(p.sku || "");
-          setBrand(p.brand || "");
-          setCategorySlug(p.category?.slug || "laptops-computers");
+          setBrandId(p.brand_id || p.brand?.id || "");
+          setCategorySlug(p.category?.slug || p.category_id || "laptops-computers");
+          setShortDesc(p.short_description || "");
           setDesc(p.description || "");
           setPrice(String(p.price));
+          setOriginalPrice(p.original_price != null ? String(p.original_price) : "");
           setCurrency(p.currency || "USD");
           setImageUrl(p.images?.[0] || "");
           setInventory(p.inventory ?? 0);
+          setIsFeatured(Boolean(p.is_featured));
           setStatus(p.status || "active");
         }
       } catch (err) {
@@ -84,25 +96,30 @@ export default function AdminProductFormPage() {
     }
     setIsSaving(true);
     try {
-      const selectedCat = categories.find((c) => c.slug === categorySlug) || {
+      const selectedCat = categories.find((c) => c.slug === categorySlug || c.id === categorySlug) || {
         id: "cat_laptops",
         name: "Laptops & Computers",
         slug: categorySlug,
       };
+      const selectedBrand = brands.find((b) => b.id === brandId);
 
       const productPayload: Partial<Product> = {
         id: isNew ? undefined : productId,
         title,
         slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         sku: sku || `SKU-${Date.now()}`,
-        brand: brand || "Generic",
+        brand_id: selectedBrand?.id || brandId || undefined,
+        brand: selectedBrand,
         category_id: selectedCat.id,
         category: selectedCat,
+        short_description: shortDesc || undefined,
         description: desc,
         price: parseFloat(price) || 0,
+        original_price: originalPrice ? parseFloat(originalPrice) : undefined,
         currency,
         images: imageUrl ? [imageUrl] : [],
         inventory,
+        is_featured: isFeatured,
         status,
         attributes: {},
         tags: [],
@@ -165,13 +182,19 @@ export default function AdminProductFormPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">Brand Name *</label>
-                    <Input
-                      value={brand}
-                      onChange={(e) => setBrand(e.target.value)}
-                      placeholder="e.g. Apple"
-                      required
-                    />
+                    <label className="text-xs font-semibold text-foreground">Brand</label>
+                    <Select value={brandId} onValueChange={setBrandId}>
+                      <SelectTrigger className="text-xs h-9">
+                        <SelectValue placeholder="Select a brand" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {brands.map((b) => (
+                          <SelectItem key={b.id} value={b.id}>
+                            {b.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">SKU Identifier</label>
@@ -181,6 +204,15 @@ export default function AdminProductFormPage() {
                       placeholder="e.g. MBP-14-M3"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-foreground">Short Description</label>
+                  <Input
+                    value={shortDesc}
+                    onChange={(e) => setShortDesc(e.target.value)}
+                    placeholder="Concise summary shown on product cards..."
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -200,7 +232,7 @@ export default function AdminProductFormPage() {
                 <CardTitle className="text-sm font-semibold">Pricing & Inventory</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">Price ($) *</label>
                     <Input
@@ -209,6 +241,16 @@ export default function AdminProductFormPage() {
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
                       required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-foreground">Original Price ($)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={originalPrice}
+                      onChange={(e) => setOriginalPrice(e.target.value)}
+                      placeholder="Optional"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -267,6 +309,14 @@ export default function AdminProductFormPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t">
+                  <div>
+                    <label className="text-xs font-semibold text-foreground">Featured Product</label>
+                    <p className="text-[11px] text-muted-foreground">Highlight in storefront discovery</p>
+                  </div>
+                  <Switch checked={isFeatured} onCheckedChange={setIsFeatured} />
                 </div>
               </CardContent>
             </Card>

@@ -105,7 +105,7 @@ export default function ProductDetailPage() {
         {/* Details & Metadata */}
         <div className="flex flex-col">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
-            <span className="font-semibold text-foreground uppercase tracking-wider">{product.brand}</span>
+            <span className="font-semibold text-foreground uppercase tracking-wider">{product.brand?.name}</span>
             <span>•</span>
             <span>{product.category?.name}</span>
           </div>
@@ -113,6 +113,12 @@ export default function ProductDetailPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             {product.title}
           </h1>
+
+          {product.short_description && (
+            <p className="mt-2 text-sm font-medium text-foreground/80">
+              {product.short_description}
+            </p>
+          )}
 
           {/* Rating */}
           {product.rating && (
@@ -130,6 +136,11 @@ export default function ProductDetailPage() {
             <span className="text-3xl font-black text-foreground">
               {formatCurrency(product.price, product.currency)}
             </span>
+            {product.original_price != null && product.original_price > product.price && (
+              <span className="text-base text-muted-foreground line-through">
+                {formatCurrency(product.original_price, product.currency)}
+              </span>
+            )}
           </div>
 
           <p className="mt-4 text-sm text-muted-foreground leading-relaxed">

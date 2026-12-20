@@ -1,0 +1,5 @@
+id,name,slug,category,description,logo_url,website_url,is_active,created_at,updated_at
+brand_aurasound,AuraSound,aurasound,Audio & Sound,High-fidelity wireless headphones and spatial audio gear,,https://aurasound.example.com,true,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+brand_zenworkspace,ZenWorkspace,zenworkspace,Office Furniture,Ergonomic office chairs desks and precision peripherals,,https://zenworkspace.example.com,true,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+brand_viewmaster,ViewMaster,viewmaster,Monitors & Displays,Professional 4K HDR monitors and studio displays,,https://viewmaster.example.com,true,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z
+brand_auraglow,AuraGlow,auraglow,Smart Home Devices,Smart ambient lighting for desks and workspaces,,https://auraglow.example.com,true,2026-11-29T00:00:00Z,2026-11-29T00:00:00Z

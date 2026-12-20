@@ -17,19 +17,19 @@ async def send_chat_message(
     return await chat_service.process_chat(request)
 
 
-@router.post("/stream")
-async def stream_chat_message(
-    request: ChatRequest,
-    chat_service: ChatService = Depends(get_chat_service),
-):
-    """Stream AI responses using Server-Sent Events (SSE)."""
-    token_gen = chat_service.stream_chat(request)
-    return StreamingResponse(
-        format_sse_stream(token_gen),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
-    )
+# @router.post("/stream")
+# async def stream_chat_message(
+#     request: ChatRequest,
+#     chat_service: ChatService = Depends(get_chat_service),
+# ):
+#     """Stream AI responses using Server-Sent Events (SSE)."""
+#     token_gen = chat_service.stream_chat(request)
+#     return StreamingResponse(
+#         format_sse_stream(token_gen),
+#         media_type="text/event-stream",
+#         headers={
+#             "Cache-Control": "no-cache",
+#             "Connection": "keep-alive",
+#             "X-Accel-Buffering": "no",
+#         },
+#     )

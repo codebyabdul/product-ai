@@ -37,6 +37,16 @@ class BadRequestException(AppException):
         )
 
 
+class ConflictException(AppException):
+    def __init__(self, detail: str, extra: Optional[dict[str, Any]] = None):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=detail,
+            error_code="CONFLICT",
+            extra=extra,
+        )
+
+
 class UnauthorizedException(AppException):
     def __init__(self, detail: str = "Could not validate credentials"):
         super().__init__(

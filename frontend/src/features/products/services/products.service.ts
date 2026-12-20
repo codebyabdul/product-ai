@@ -1,4 +1,4 @@
-import { Product, Category, Tag } from "../types";
+import { Product, Category, Tag, Brand } from "../types";
 import { apiClient, IS_MOCK_FALLBACK_ENABLED } from "@/lib/api/client";
 
 export const MOCK_CATEGORIES: Category[] = [
@@ -6,6 +6,14 @@ export const MOCK_CATEGORIES: Category[] = [
   { id: "cat-audio", name: "Audio & Headphones", slug: "audio-headphones", product_count: 4 },
   { id: "cat-displays", name: "Monitors & Displays", slug: "monitors-displays", product_count: 3 },
   { id: "cat-accessories", name: "Peripherals & Desk", slug: "peripherals-desk", product_count: 3 },
+];
+
+export const MOCK_BRANDS: Brand[] = [
+  { id: "brand-apple", name: "Apple", slug: "apple", category: "Laptops & Computers", is_active: true },
+  { id: "brand-lenovo", name: "Lenovo", slug: "lenovo", category: "Laptops & Computers", is_active: true },
+  { id: "brand-dell", name: "Dell", slug: "dell", category: "Monitors & Displays", is_active: true },
+  { id: "brand-sony", name: "Sony", slug: "sony", category: "Audio & Headphones", is_active: true },
+  { id: "brand-bose", name: "Bose", slug: "bose", category: "Audio & Headphones", is_active: true },
 ];
 
 export const MOCK_TAGS: Tag[] = [
@@ -23,7 +31,8 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "MBP14-M3P-18",
     slug: "macbook-pro-14-m3-pro",
     title: "MacBook Pro 14\" (M3 Pro, 18GB, 512GB)",
-    brand: "Apple",
+    brand_id: "brand-apple",
+    brand: { id: "brand-apple", name: "Apple", slug: "apple" },
     category_id: "cat-laptops",
     category: { id: "cat-laptops", name: "Laptops & Computers", slug: "laptops-computers" },
     tags: [
@@ -31,10 +40,13 @@ export const MOCK_PRODUCTS: Product[] = [
       { id: "tag-light", name: "Lightweight", slug: "lightweight" },
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
     ],
+    short_description: "M3 Pro powerhouse laptop with 18-hour battery and Liquid Retina XDR display.",
     description: "The 14-inch MacBook Pro with M3 Pro chip delivers extreme performance for coding, compiling, Docker containers, and creative workflows with up to 18 hours of battery life.",
     price: 1999,
+    original_price: 2199,
     currency: "USD",
     inventory: 42,
+    is_featured: true,
     images: [
       "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80",
     ],
@@ -58,7 +70,8 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "LEN-X1C-G12",
     slug: "thinkpad-x1-carbon-gen-12",
     title: "Lenovo ThinkPad X1 Carbon Gen 12",
-    brand: "Lenovo",
+    brand_id: "brand-lenovo",
+    brand: { id: "brand-lenovo", name: "Lenovo", slug: "lenovo" },
     category_id: "cat-laptops",
     category: { id: "cat-laptops", name: "Laptops & Computers", slug: "laptops-computers" },
     tags: [
@@ -66,10 +79,13 @@ export const MOCK_PRODUCTS: Product[] = [
       { id: "tag-light", name: "Lightweight", slug: "lightweight" },
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
     ],
+    short_description: "Ultralight carbon-fiber business laptop with Core Ultra 7 and 2.8K OLED.",
     description: "Built for professionals on the move, featuring Intel Core Ultra processors with AI Boost, legendary ThinkPad keyboard durability, and a vibrant 2.8K OLED display option.",
     price: 1449,
+    original_price: 1649,
     currency: "USD",
     inventory: 18,
+    is_featured: true,
     images: [
       "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop&q=80",
     ],
@@ -93,17 +109,20 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "DELL-XPS13-9340",
     slug: "dell-xps-13-plus",
     title: "Dell XPS 13 (Snapdragon X Elite, 16GB, 512GB)",
-    brand: "Dell",
+    brand_id: "brand-dell",
+    brand: { id: "brand-dell", name: "Dell", slug: "dell" },
     category_id: "cat-laptops",
     category: { id: "cat-laptops", name: "Laptops & Computers", slug: "laptops-computers" },
     tags: [
       { id: "tag-light", name: "Lightweight", slug: "lightweight" },
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
     ],
+    short_description: "Fanless ARM ultrabook with multi-day battery life and InfinityEdge display.",
     description: "The Dell XPS 13 delivers multi-day battery endurance, whisper-quiet fanless cooling on ARM architecture, and an edge-to-edge InfinityEdge glass touchpad design.",
     price: 999,
     currency: "USD",
     inventory: 29,
+    is_featured: false,
     images: [
       "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop&q=80",
     ],
@@ -127,7 +146,8 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "SNY-WH1000XM5-BLK",
     slug: "sony-wh-1000xm5-wireless-headphones",
     title: "Sony WH-1000XM5 Noise-Cancelling Headphones",
-    brand: "Sony",
+    brand_id: "brand-sony",
+    brand: { id: "brand-sony", name: "Sony", slug: "sony" },
     category_id: "cat-audio",
     category: { id: "cat-audio", name: "Audio & Headphones", slug: "audio-headphones" },
     tags: [
@@ -135,10 +155,12 @@ export const MOCK_PRODUCTS: Product[] = [
       { id: "tag-wireless", name: "Wireless", slug: "wireless" },
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
     ],
+    short_description: "Dual-processor ANC wireless headphones with 30-hour battery life.",
     description: "Industry-leading active noise cancellation with 2 processors and 8 microphones. Precision audio drivers, AI-driven speak-to-chat, and 30-hour battery life.",
     price: 399,
     currency: "USD",
     inventory: 65,
+    is_featured: true,
     images: [
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
     ],
@@ -162,7 +184,8 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "BSE-QCULTRA-WHT",
     slug: "bose-quietcomfort-ultra-headphones",
     title: "Bose QuietComfort Ultra Wireless Headphones",
-    brand: "Bose",
+    brand_id: "brand-bose",
+    brand: { id: "brand-bose", name: "Bose", slug: "bose" },
     category_id: "cat-audio",
     category: { id: "cat-audio", name: "Audio & Headphones", slug: "audio-headphones" },
     tags: [
@@ -170,10 +193,13 @@ export const MOCK_PRODUCTS: Product[] = [
       { id: "tag-wireless", name: "Wireless", slug: "wireless" },
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
     ],
+    short_description: "Spatial 3D audio ANC headphones with CustomTune ear calibration.",
     description: "Featuring Bose Immersive Audio for acoustic realism, CustomTune technology that personalizes noise cancellation to your ear shape, and ultra-plush cushions.",
     price: 379,
+    original_price: 429,
     currency: "USD",
     inventory: 34,
+    is_featured: false,
     images: [
       "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80",
     ],
@@ -196,7 +222,8 @@ export const MOCK_PRODUCTS: Product[] = [
     sku: "DELL-U3223QE",
     slug: "dell-ultrasharp-32-4k-usb-c-hub-monitor",
     title: "Dell UltraSharp 32\" 4K USB-C Hub Monitor (U3223QE)",
-    brand: "Dell",
+    brand_id: "brand-dell",
+    brand: { id: "brand-dell", name: "Dell", slug: "dell" },
     category_id: "cat-displays",
     category: { id: "cat-displays", name: "Monitors & Displays", slug: "monitors-displays" },
     tags: [
@@ -204,10 +231,13 @@ export const MOCK_PRODUCTS: Product[] = [
       { id: "tag-usb-c", name: "USB-C", slug: "usb-c" },
       { id: "tag-dev", name: "Developer Choice", slug: "developer-choice" },
     ],
+    short_description: "31.5-inch IPS Black 4K monitor with 90W USB-C hub and built-in KVM.",
     description: "Brilliant IPS Black panel technology with a 2000:1 contrast ratio, 98% DCI-P3 color gamut, integrated RJ45 Ethernet, and daisy chain capabilities for dual-screen developer desk setups.",
     price: 799,
+    original_price: 899,
     currency: "USD",
     inventory: 15,
+    is_featured: false,
     images: [
       "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&auto=format&fit=crop&q=80",
     ],
@@ -231,6 +261,8 @@ export const productsService = {
   async getProducts(params?: {
     search?: string;
     category?: string;
+    brand?: string;
+    is_featured?: boolean;
     status?: string;
     page?: number;
     limit?: number;
@@ -246,7 +278,8 @@ export const productsService = {
           filtered = filtered.filter(
             (p) =>
               p.title.toLowerCase().includes(q) ||
-              (p.brand && p.brand.toLowerCase().includes(q)) ||
+              (p.brand?.name && p.brand.name.toLowerCase().includes(q)) ||
+              (p.short_description && p.short_description.toLowerCase().includes(q)) ||
               p.description.toLowerCase().includes(q) ||
               p.tags?.some((t) => t.name.toLowerCase().includes(q))
           );
@@ -255,6 +288,14 @@ export const productsService = {
           filtered = filtered.filter(
             (p) => p.category?.slug === params.category || p.category_id === params.category || p.category?.id === params.category
           );
+        }
+        if (params?.brand && params.brand !== "all") {
+          filtered = filtered.filter(
+            (p) => p.brand?.slug === params.brand || p.brand_id === params.brand || p.brand?.id === params.brand
+          );
+        }
+        if (params?.is_featured !== undefined) {
+          filtered = filtered.filter((p) => Boolean(p.is_featured) === params.is_featured);
         }
         if (params?.status && params.status !== "all") {
           filtered = filtered.filter((p) => p.status === params.status);
@@ -285,6 +326,18 @@ export const productsService = {
     } catch (error) {
       if (IS_MOCK_FALLBACK_ENABLED) {
         return MOCK_CATEGORIES;
+      }
+      throw error;
+    }
+  },
+
+  async getBrands(): Promise<Brand[]> {
+    try {
+      const response = await apiClient.get("/api/v1/brands");
+      return response.data;
+    } catch (error) {
+      if (IS_MOCK_FALLBACK_ENABLED) {
+        return MOCK_BRANDS;
       }
       throw error;
     }
@@ -321,6 +374,7 @@ export const productsService = {
           price: product.price ?? 999,
           currency: product.currency || "USD",
           inventory: product.inventory ?? 10,
+          is_featured: product.is_featured ?? false,
           images: product.images || ["https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800"],
           status: product.status || "active",
           updated_at: new Date().toISOString(),

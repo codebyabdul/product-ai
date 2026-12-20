@@ -14,8 +14,9 @@ async def list_providers():
             type=ProviderType.OPENAI,
             name="OpenAI",
             is_enabled="openai" in registered,
-            default_model="gpt-4o-mini",
+            default_model="gpt-4.1-mini",
             supported_models=[
+                ModelInfo(id="gpt-4.1-mini", name="GPT-4.1 Mini", provider=ProviderType.OPENAI, context_window=1047576),
                 ModelInfo(id="gpt-4o", name="GPT-4o", provider=ProviderType.OPENAI, context_window=128000),
                 ModelInfo(id="gpt-4o-mini", name="GPT-4o Mini", provider=ProviderType.OPENAI, context_window=128000),
             ],

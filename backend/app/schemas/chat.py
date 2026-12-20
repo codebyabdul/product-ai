@@ -26,3 +26,7 @@ class ChatResponse(BaseSchema):
     assistant_message: MessageResponse
     genui_payload: Optional[Dict[str, Any]] = None
     suggested_actions: List[str] = Field(default_factory=list)
+
+class IntentOutput(BaseSchema):
+    intent: str
+    description: str = ""

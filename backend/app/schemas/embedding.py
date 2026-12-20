@@ -4,8 +4,7 @@ from app.schemas.common import BaseSchema
 
 
 class EmbeddingRequest(BaseSchema):
-    texts: List[str] = Field(..., min_length=1)
-    model: Optional[str] = None
+    data: str
 
 
 class EmbeddingResponse(BaseSchema):

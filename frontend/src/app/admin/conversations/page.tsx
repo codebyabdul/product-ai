@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { MessageSquare, Eye, Trash2, Calendar, User, Clock } from "lucide-react";
 import { chatService } from "@/features/chat/services/chat.service";
 import { Conversation } from "@/features/chat/types/chat.types";
@@ -10,16 +10,35 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 
 export default function AdminConversationsPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(() =>
-    chatService.getConversations()
-  );
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [inspectingConv, setInspectingConv] = useState<Conversation | null>(null);
 
-  const handleDelete = (id: string) => {
+  useEffect(() => {
+    chatService
+      .fetchConversations()
+      .then((list) => setConversations(list))
+      .catch(() => setConversations(chatService.getConversations()));
+  }, []);
+
+  const handleInspect = async (conv: Conversation) => {
+    setInspectingConv(conv);
+    try {
+      const full = await chatService.fetchConversation(conv.id);
+      if (full) setInspectingConv(full);
+    } catch {
+      // Keep summary if detail fetch fails
+    }
+  };
+
+  const handleDelete = async (id: string) => {
     if (confirm("Delete this conversation record?")) {
-      chatService.deleteConversation(id);
-      setConversations(conversations.filter((c) => c.id !== id));
-      toast.success("Conversation deleted");
+      try {
+        await chatService.removeConversation(id);
+        setConversations((prev) => prev.filter((c) => c.id !== id));
+        toast.success("Conversation deleted");
+      } catch {
+        toast.error("Failed to delete conversation");
+      }
     }
   };
 
@@ -63,7 +82,7 @@ export default function AdminConversationsPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setInspectingConv(conv)}
+                    onClick={() => handleInspect(conv)}
                     className="h-7 text-xs gap-1"
                   >
                     <Eye className="h-3.5 w-3.5" />

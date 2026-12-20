@@ -42,7 +42,12 @@ export function ProductCard({
           className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
         />
-        <div className="absolute right-2.5 top-2.5">
+        <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
+          {product.is_featured && (
+            <Badge variant="default" className="text-[10px] px-1.5 py-0.5 backdrop-blur-md">
+              Featured
+            </Badge>
+          )}
           <Badge
             variant={product.inventory > 0 ? "success" : "destructive"}
             className="text-[10px] px-1.5 py-0.5 backdrop-blur-md"
@@ -56,7 +61,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col p-4">
         {/* Brand & Category */}
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-          <span className="font-medium text-foreground/80">{product.brand}</span>
+          <span className="font-medium text-foreground/80">{product.brand?.name}</span>
           <span>{product.category?.name}</span>
         </div>
 
@@ -66,9 +71,9 @@ export function ProductCard({
         </h4>
 
         {/* Description */}
-        {!compact && product.description && (
+        {!compact && (product.short_description || product.description) && (
           <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-            {product.description}
+            {product.short_description || product.description}
           </p>
         )}
 
@@ -106,6 +111,11 @@ export function ProductCard({
               <span className="text-base font-bold text-foreground">
                 {formatCurrency(product.price, product.currency)}
               </span>
+              {product.original_price != null && product.original_price > product.price && (
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatCurrency(product.original_price, product.currency)}
+                </span>
+              )}
             </div>
           </div>
 

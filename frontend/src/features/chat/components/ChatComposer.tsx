@@ -47,19 +47,19 @@ export function ChatComposer({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 pb-4">
+    <div className="w-full max-w-4xl mx-auto px-3 sm:px-4 pb-3 sm:pb-4">
       {/* Suggestions if provided */}
       {suggestions.length > 0 && (
-        <div className="mb-3 flex flex-wrap gap-2 justify-center">
+        <div className="mb-2.5 sm:mb-3 flex flex-wrap gap-1.5 sm:gap-2 justify-center">
           {suggestions.map((s, i) => (
             <button
               key={i}
               type="button"
               onClick={() => onSend(s)}
-              className="rounded-full border bg-background/80 hover:bg-muted px-3 py-1 text-xs text-muted-foreground hover:text-foreground transition-all shadow-xs flex items-center gap-1.5"
+              className="rounded-full border bg-background/80 hover:bg-muted px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-all shadow-xs flex items-center gap-1.5 text-left max-w-full"
             >
-              <Sparkles className="h-3 w-3 text-primary" />
-              <span>{s}</span>
+              <Sparkles className="h-3 w-3 text-primary shrink-0" />
+              <span className="truncate">{s}</span>
             </button>
           ))}
         </div>

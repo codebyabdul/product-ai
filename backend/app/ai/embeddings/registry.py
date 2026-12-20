@@ -2,6 +2,8 @@ import hashlib
 import math
 from typing import Dict, List, Optional
 from app.ai.embeddings.base import BaseEmbeddingProvider
+from app.ai.embeddings.gemini import GeminiEmbeddingProvider
+from app.ai.embeddings.openrouter import OpenRouterEmbeddingProvider
 from app.core.config import settings
 from app.core.logging import logger
 
@@ -31,7 +33,9 @@ class DeterministicEmbeddingProvider(BaseEmbeddingProvider):
 class EmbeddingRegistry:
     def __init__(self):
         self._providers: Dict[str, BaseEmbeddingProvider] = {
-            "default": DeterministicEmbeddingProvider(dimension=settings.EMBEDDING_DIMENSION)
+            "default": DeterministicEmbeddingProvider(dimension=settings.EMBEDDING_DIMENSION),
+            "gemini": GeminiEmbeddingProvider(),
+            "openrouter": OpenRouterEmbeddingProvider(),
         }
 
     def register(self, name: str, provider: BaseEmbeddingProvider):

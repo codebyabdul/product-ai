@@ -46,11 +46,22 @@ class TagRepository:
         if supabase_client.is_connected:
             client = supabase_client.client
             res = await asyncio.to_thread(
-                client.table("tags").select("*").eq("id", tag_id).single().execute
+                client.table("tags").select("*").eq("id", tag_id).limit(1).execute
             )
-            return TagResponse(**res.data) if res and res.data else None
+            return TagResponse(**res.data[0]) if res and res.data else None
         t = self._tags.get(tag_id)
         return TagResponse(**t) if t else None
+
+    async def get_by_ids(self, tag_ids: List[str]) -> List[TagResponse]:
+        if not tag_ids:
+            return []
+        if supabase_client.is_connected:
+            client = supabase_client.client
+            res = await asyncio.to_thread(
+                client.table("tags").select("*").in_("id", tag_ids).execute
+            )
+            return [TagResponse(**t) for t in (res.data or [])]
+        return [TagResponse(**t) for t in (self._tags.get(tid) for tid in tag_ids) if t]
 
     async def create(self, data: TagCreate) -> TagResponse:
         tid = generate_prefixed_id("tag")

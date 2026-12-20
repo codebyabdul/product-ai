@@ -1,5 +1,6 @@
+from app.schemas.brand import BrandCreate, BrandResponse, BrandUpdate
 from app.schemas.category import CategoryCreate, CategoryResponse, CategoryUpdate
-from app.schemas.chat import ChatMessageInput, ChatRequest, ChatResponse
+from app.schemas.chat import ChatMessageInput, ChatRequest, ChatResponse, IntentOutput
 from app.schemas.common import BaseSchema, PaginatedResponse, StatusMessage, TimestampSchema
 from app.schemas.conversation import ConversationCreate, ConversationResponse, ConversationUpdate, MessageCreate, MessageResponse
 from app.schemas.embedding import EmbeddingRequest, EmbeddingResponse, VectorSearchQuery, VectorSearchResult
@@ -13,6 +14,9 @@ __all__ = [
     "TimestampSchema",
     "StatusMessage",
     "PaginatedResponse",
+    "BrandCreate",
+    "BrandUpdate",
+    "BrandResponse",
     "CategoryCreate",
     "CategoryUpdate",
     "CategoryResponse",
@@ -41,4 +45,5 @@ __all__ = [
     "EmbeddingResponse",
     "VectorSearchQuery",
     "VectorSearchResult",
+    "IntentOutput",
 ]

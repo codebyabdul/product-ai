@@ -2,7 +2,8 @@
 
 import React, { Suspense, useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, useParams } from "next/navigation";
-import { Bot, Sparkles, Loader2 } from "lucide-react";
+import { Bot, Sparkles, Loader2, PanelLeft, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { chatService } from "@/features/chat/services/chat.service";
 import { productsService } from "@/features/products/services/products.service";
 import { ChatMessage as ChatMessageType, Conversation } from "@/features/chat/types/chat.types";
@@ -23,44 +24,111 @@ function ChatContent() {
   const [activeConv, setActiveConv] = useState<Conversation | null>(null);
   const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768) {
+      setSidebarOpen(true);
+    }
+  }, []);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const initialPromptHandledRef = useRef<string | null>(null);
 
   // Load catalog products for GenUI grounding
   useEffect(() => {
-    productsService.getProducts().then((res) => {
-      setCatalogProducts(res.items);
-    });
+    productsService
+      .getProducts()
+      .then((res) => {
+        setCatalogProducts(res.items || []);
+      })
+      .catch((err) => {
+        console.warn("Failed to load catalog products:", err);
+      });
   }, []);
 
-  // Load conversations on mount
+  // Load conversations from backend on mount
   useEffect(() => {
-    const list = chatService.getConversations();
-    setConversations(list);
+    let cancelled = false;
 
-    if (conversationIdFromUrl) {
-      const found = list.find((c) => c.id === conversationIdFromUrl);
-      if (found) {
-        setActiveConv(found);
-        return;
+    const loadConversations = async () => {
+      try {
+        const list = await chatService.fetchConversations();
+        if (cancelled) return;
+        setConversations(list);
+
+        if (conversationIdFromUrl) {
+          try {
+            const fullConv = await chatService.fetchConversation(conversationIdFromUrl);
+            if (!cancelled && fullConv) {
+              setActiveConv(fullConv);
+              return;
+            }
+          } catch {
+            // Fall back to list lookup below
+          }
+          const found = list.find((c) => c.id === conversationIdFromUrl);
+          if (found) {
+            setActiveConv(found);
+            return;
+          }
+        }
+
+        if (initialPrompt) {
+          const draftConv: Conversation = {
+            id: `draft-${Date.now()}`,
+            title: initialPrompt.slice(0, 32) + (initialPrompt.length > 32 ? "..." : ""),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            messages: [],
+          };
+          setActiveConv(draftConv);
+          return;
+        }
+
+        if (list.length > 0) {
+          const first = list[0];
+          setActiveConv(first);
+          if (first.messages.length === 0) {
+            try {
+              const fullFirst = await chatService.fetchConversation(first.id);
+              if (!cancelled && fullFirst) {
+                setActiveConv(fullFirst);
+                setConversations((prev) =>
+                  prev.map((c) => (c.id === fullFirst.id ? fullFirst : c))
+                );
+              }
+            } catch {
+              // Keep summary conversation if detail fetch fails
+            }
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.warn("Failed to load conversations:", err);
+        }
       }
-    }
+    };
 
-    if (list.length > 0 && !activeConv) {
-      setActiveConv(list[0]);
-    }
+    loadConversations();
+    return () => {
+      cancelled = true;
+    };
   }, [conversationIdFromUrl]);
 
   // Handle incoming initial prompt from URL parameter (e.g. from Landing Page chips)
   useEffect(() => {
-    if (initialPrompt && catalogProducts.length > 0 && !isStreaming) {
+    if (
+      initialPrompt &&
+      initialPromptHandledRef.current !== initialPrompt &&
+      !isStreaming
+    ) {
+      initialPromptHandledRef.current = initialPrompt;
       handleSendMessage(initialPrompt);
-      // Clean query parameter after trigger
       router.replace("/chat");
     }
-  }, [initialPrompt, catalogProducts.length]);
+  }, [initialPrompt]);
 
   // Auto scroll to bottom
   const scrollToBottom = () => {
@@ -73,25 +141,54 @@ function ChatContent() {
 
   const handleNewChat = () => {
     const newConv: Conversation = {
-      id: `conv-${Date.now()}`,
+      id: `draft-${Date.now()}`,
       title: "New Discovery",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       messages: [],
     };
-    chatService.saveConversation(newConv);
-    setConversations([newConv, ...conversations]);
+    setConversations((prev) => [newConv, ...prev]);
     setActiveConv(newConv);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
   };
 
-  const handleDeleteChat = (id: string) => {
-    chatService.deleteConversation(id);
-    const updated = conversations.filter((c) => c.id !== id);
-    setConversations(updated);
-    if (activeConv?.id === id) {
-      setActiveConv(updated[0] || null);
+  const handleSelectChat = async (id: string) => {
+    const found = conversations.find((c) => c.id === id);
+    if (found) {
+      setActiveConv(found);
     }
-    toast.success("Conversation deleted");
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+    if (!id.startsWith("draft-")) {
+      try {
+        const fullConv = await chatService.fetchConversation(id);
+        if (fullConv) {
+          setActiveConv(fullConv);
+          setConversations((prev) =>
+            prev.map((c) => (c.id === fullConv.id ? fullConv : c))
+          );
+        }
+      } catch (err) {
+        console.warn("Failed to load conversation messages:", err);
+      }
+    }
+  };
+
+  const handleDeleteChat = async (id: string) => {
+    try {
+      await chatService.removeConversation(id);
+      const updated = conversations.filter((c) => c.id !== id);
+      setConversations(updated);
+      if (activeConv?.id === id) {
+        setActiveConv(updated[0] || null);
+      }
+      toast.success("Conversation deleted");
+    } catch (err) {
+      toast.error("Failed to delete conversation");
+    }
   };
 
   const handleStop = () => {
@@ -105,18 +202,24 @@ function ChatContent() {
   const handleSendMessage = async (text: string) => {
     if (!text.trim() || isStreaming) return;
 
-    let conv = activeConv;
-    if (!conv) {
-      conv = {
-        id: `conv-${Date.now()}`,
-        title: text.slice(0, 32) + (text.length > 32 ? "..." : ""),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        messages: [],
-      };
-    } else if (conv.messages.length === 0) {
-      conv.title = text.slice(0, 32) + (text.length > 32 ? "..." : "");
-    }
+    const existingConv = activeConv;
+    const isFreshConv = !existingConv || existingConv.messages.length === 0;
+    const derivedTitle = text.slice(0, 32) + (text.length > 32 ? "..." : "");
+
+    let conv: Conversation = existingConv
+      ? {
+          ...existingConv,
+          title: isFreshConv ? derivedTitle : existingConv.title,
+        }
+      : {
+          id: `draft-${Date.now()}`,
+          title: derivedTitle,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          messages: [],
+        };
+
+    const currentConvId = conv.id;
 
     const userMessage: ChatMessageType = {
       id: `usr-${Date.now()}`,
@@ -140,15 +243,21 @@ function ChatContent() {
     const updatedMessages = [...conv.messages, userMessage, assistantMessage];
     conv = { ...conv, messages: updatedMessages };
     setActiveConv({ ...conv });
+    setConversations((prev) => {
+      const exists = prev.some((c) => c.id === currentConvId);
+      return exists
+        ? prev.map((c) => (c.id === currentConvId ? conv : c))
+        : [conv, ...prev];
+    });
     chatService.saveConversation(conv);
 
     setIsStreaming(true);
     abortControllerRef.current = new AbortController();
 
     try {
-      await chatService.streamChat(
+      await chatService.sendChat(
         {
-          conversation_id: conv.id,
+          conversation_id: currentConvId,
           message: text,
         },
         {
@@ -194,19 +303,35 @@ function ChatContent() {
               return updated;
             });
           },
-          onDone: () => {
+          onDone: (donePayload) => {
+            const resolvedConvId = donePayload?.conversation_id || currentConvId;
             setActiveConv((prev) => {
               if (!prev) return null;
               const msgs = prev.messages.map((m) =>
                 m.id === assistantPlaceholderId ? { ...m, status: "complete" as const } : m
               );
-              const updated = { ...prev, messages: msgs };
+              const updated: Conversation = {
+                ...prev,
+                id: resolvedConvId,
+                messages: msgs,
+                updated_at: new Date().toISOString(),
+              };
+              if (currentConvId !== resolvedConvId) {
+                chatService.deleteConversation(currentConvId);
+              }
               chatService.saveConversation(updated);
+              setConversations((listPrev) => {
+                const withoutOld = listPrev.filter(
+                  (c) => c.id !== currentConvId && c.id !== resolvedConvId
+                );
+                return [updated, ...withoutOld];
+              });
               return updated;
             });
             setIsStreaming(false);
           },
           onError: (err) => {
+            toast.error(err.error || "Failed to generate response");
             setActiveConv((prev) => {
               if (!prev) return null;
               const msgs = prev.messages.map((m) =>
@@ -238,15 +363,12 @@ function ChatContent() {
   };
 
   return (
-    <div className="flex flex-1 h-[calc(100dvh-3.5rem)] max-h-[calc(100dvh-3.5rem)] w-full overflow-hidden">
+    <div className="flex h-[calc(100dvh-57px)] max-h-[calc(100dvh-57px)] w-full overflow-hidden relative">
       {/* History Sidebar */}
       <ConversationSidebar
         conversations={conversations}
         activeId={activeConv?.id}
-        onSelect={(id) => {
-          const found = conversations.find((c) => c.id === id);
-          if (found) setActiveConv(found);
-        }}
+        onSelect={handleSelectChat}
         onNew={handleNewChat}
         onDelete={handleDeleteChat}
         isOpen={sidebarOpen}
@@ -254,9 +376,36 @@ function ChatContent() {
       />
 
       {/* Main Chat Viewport */}
-      <div className="flex-1 flex flex-col h-full min-h-0 bg-background relative overflow-hidden">
+      <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 bg-background relative overflow-hidden">
+        {/* Mobile Chat Sub-header */}
+        <div className="flex md:hidden items-center justify-between gap-2 px-3 py-2 border-b bg-background/95 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="h-8 w-8 shrink-0"
+              title="Toggle chat history"
+            >
+              <PanelLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-xs font-semibold truncate">
+              {activeConv?.title || "AI Discovery"}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleNewChat}
+            className="h-7 px-2.5 text-xs gap-1 shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New</span>
+          </Button>
+        </div>
+
         {/* Messages Scroll Area — ONLY this section scrolls */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-6">
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
           <div className="max-w-4xl mx-auto space-y-4">
             {(!activeConv || activeConv.messages.length === 0) ? (
               <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
@@ -273,7 +422,16 @@ function ChatContent() {
                 <ChatMessage
                   key={message.id}
                   message={message}
-                  products={catalogProducts}
+                  products={
+                    message.products && message.products.length > 0
+                      ? [
+                          ...message.products,
+                          ...catalogProducts.filter(
+                            (cp) => !message.products?.some((mp) => mp.id === cp.id)
+                          ),
+                        ]
+                      : catalogProducts
+                  }
                   onAction={handleAction}
                   onRetry={() => {
                     const lastUser = activeConv.messages.filter((m) => m.role === "user").pop();

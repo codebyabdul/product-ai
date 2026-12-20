@@ -1,6 +1,7 @@
 import asyncio
 import math
 from typing import Dict, List, Optional
+from app.core.logging import logger
 from app.integrations.supabase import supabase_client
 from app.schemas.embedding import VectorSearchResult
 
@@ -22,7 +23,7 @@ class EmbeddingRepository:
             return 0.0
         return dot / (norm_a * norm_b)
 
-    async def save_embedding(self, product_id: str, vector: List[float], metadata: Optional[dict] = None):
+    async def save_embedding(self, product_id: str, vector: List[float], metadata: Optional[dict] = None) -> Optional[str]:
         self._vectors[product_id] = vector
         self._metadata[product_id] = metadata or {}
 
@@ -35,11 +36,17 @@ class EmbeddingRepository:
                     "embedding": vector,
                     "metadata": metadata or {},
                 }
-                await asyncio.to_thread(
+                res = await asyncio.to_thread(
                     client.table("product_embeddings").upsert(payload, on_conflict="product_id").execute
                 )
-            except Exception:
-                pass
+                if res and res.data:
+                    return str(res.data[0]["id"])
+            except Exception as exc:
+                logger.error(f"Failed to save embedding for '{product_id}' to Supabase: {exc}")
+                return None
+            return None
+
+        return f"emb_{product_id}"
 
     async def search_similar(
         self,

@@ -24,20 +24,37 @@ CREATE TABLE IF NOT EXISTS tags (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Brands table
+CREATE TABLE IF NOT EXISTS brands (
+    id VARCHAR(64) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    slug VARCHAR(280) UNIQUE NOT NULL,
+    category VARCHAR(100),
+    description TEXT,
+    logo_url TEXT,
+    website_url TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Products table
 CREATE TABLE IF NOT EXISTS products (
     id VARCHAR(64) PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     slug VARCHAR(280) UNIQUE NOT NULL,
+    short_description TEXT,
     description TEXT NOT NULL,
     price NUMERIC(10, 2) NOT NULL,
+    original_price NUMERIC(10, 2),
     currency VARCHAR(3) DEFAULT 'USD',
-    brand VARCHAR(100),
-    sku VARCHAR(100),
     category_id VARCHAR(64) REFERENCES categories(id) ON DELETE SET NULL,
+    brand_id VARCHAR(64) REFERENCES brands(id) ON DELETE SET NULL,
+    sku VARCHAR(100),
     inventory INT DEFAULT 0,
     images JSONB DEFAULT '[]'::jsonb,
     attributes JSONB DEFAULT '{}'::jsonb,
+    is_featured BOOLEAN DEFAULT FALSE,
     status VARCHAR(20) DEFAULT 'active',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -50,11 +67,11 @@ CREATE TABLE IF NOT EXISTS product_tags (
     PRIMARY KEY (product_id, tag_id)
 );
 
--- Product Vector Embeddings table (pgvector 1536 dims)
+-- Product Vector Embeddings table (pgvector 768 dims for gemini-embedding-2)
 CREATE TABLE IF NOT EXISTS product_embeddings (
     id BIGSERIAL PRIMARY KEY,
-    product_id VARCHAR(64) REFERENCES products(id) ON DELETE CASCADE,
-    embedding vector(1536),
+    product_id VARCHAR(64) UNIQUE NOT NULL,
+    embedding vector(768),
     metadata JSONB DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -86,7 +103,7 @@ ON product_embeddings USING hnsw (embedding vector_cosine_ops);
 
 -- Semantic search RPC function for vector similarity matching
 CREATE OR REPLACE FUNCTION match_products (
-  query_embedding vector(1536),
+  query_embedding vector(768),
   match_threshold float DEFAULT 0.0,
   match_count int DEFAULT 5
 )

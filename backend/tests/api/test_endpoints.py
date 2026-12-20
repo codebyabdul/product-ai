@@ -21,6 +21,7 @@ def test_app_routes():
     paths = list(schema["paths"].keys())
     assert "/health" in paths
     assert "/api/v1/products" in paths
+    assert "/api/v1/brands" in paths
     assert "/api/v1/chat" in paths
     assert "/api/v1/embeddings" in paths
     assert "/api/v1/analytics/overview" in paths

@@ -43,5 +43,6 @@ class EventType(str, Enum):
 
 class ProductStatus(str, Enum):
     ACTIVE = "active"
+    DRAFT = "draft"
     OUT_OF_STOCK = "out_of_stock"
     ARCHIVED = "archived"

@@ -190,7 +190,7 @@ export default function AdminProductsPage() {
                           >
                             {p.title}
                           </Link>
-                          <span className="text-[10px] text-muted-foreground">{p.brand}</span>
+                          <span className="text-[10px] text-muted-foreground">{p.brand?.name}</span>
                         </div>
                       </div>
                     </td>

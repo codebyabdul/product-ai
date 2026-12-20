@@ -52,9 +52,9 @@ class CategoryRepository:
         if supabase_client.is_connected:
             client = supabase_client.client
             res = await asyncio.to_thread(
-                client.table("categories").select("*").eq("id", category_id).single().execute
+                client.table("categories").select("*").eq("id", category_id).limit(1).execute
             )
-            return CategoryResponse(**res.data) if res and res.data else None
+            return CategoryResponse(**res.data[0]) if res and res.data else None
         cat = self._categories.get(category_id)
         return CategoryResponse(**cat) if cat else None
 
