@@ -1,6 +1,6 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status
-from app.api.deps import get_conversation_service, get_current_user_optional
+from typing import List
+from fastapi import APIRouter, Depends, status
+from app.api.deps import get_conversation_service
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationResponse,
@@ -15,20 +15,16 @@ router = APIRouter()
 
 @router.get("", response_model=List[ConversationResponse])
 async def list_conversations(
-    user_id: Optional[str] = Depends(get_current_user_optional),
     service: ConversationService = Depends(get_conversation_service),
 ):
-    return await service.list_conversations(user_id=user_id)
+    return await service.list_conversations()
 
 
 @router.post("", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
 async def create_conversation(
     data: ConversationCreate,
-    user_id: Optional[str] = Depends(get_current_user_optional),
     service: ConversationService = Depends(get_conversation_service),
 ):
-    if user_id:
-        data.user_id = user_id
     return await service.create_conversation(data)
 
 

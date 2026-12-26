@@ -49,29 +49,3 @@ export const apiClient = axios.create({
   },
   timeout: 15000,
 });
-
-apiClient.interceptors.request.use(
-  (config) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("productai_token");
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && typeof window !== "undefined") {
-      // Clear token on 401 if token is expired
-      if (window.location.pathname.startsWith("/admin")) {
-        // Allow protected route wrapper to handle redirection gracefully
-      }
-    }
-    return Promise.reject(error);
-  }
-);

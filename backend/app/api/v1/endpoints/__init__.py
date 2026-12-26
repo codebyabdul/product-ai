@@ -1,6 +1,5 @@
 from app.api.v1.endpoints import (
     analytics,
-    auth,
     categories,
     chat,
     conversations,
@@ -12,7 +11,6 @@ from app.api.v1.endpoints import (
 )
 
 __all__ = [
-    "auth",
     "products",
     "categories",
     "tags",

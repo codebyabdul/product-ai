@@ -87,7 +87,7 @@ class ChatService:
             return []
 
         return await self.retrieval_service.search_relevant_products(
-            VectorSearchQuery(query=query.strip(), top_k=3, min_score=0.65)
+            VectorSearchQuery(query=query.strip(), top_k=3, min_score=0.8)
         )
 
     async def rag_helper(
@@ -101,6 +101,7 @@ class ChatService:
         products = await self.find_products_from_db(search_query)
 
         print(f"rag_helper products ----> ********** ------> ", products)
+        print(f"rag_helper products count ----> ********** ------> ", len(products))
 
         system_content = request.system_prompt or DEFAULT_SYSTEM_PROMPT
         if products:
